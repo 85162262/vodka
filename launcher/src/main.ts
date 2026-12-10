@@ -4381,6 +4381,10 @@ async function main(): Promise<void> {
     .catch(error => setNotice(error, true))
 }
 
-installZhCN()
+try {
+  installZhCN()
+} catch {
+  // 本地化层失败绝不能阻断启动器本体。
+}
 
 void main().catch(error => setNotice(error, true))
