@@ -511,6 +511,14 @@ const DICT: Record<string, string> = {
   'Display brightness curve. Auto matches the console default (2.40).':
     '显示亮度曲线。自动即主机默认值（2.40）。',
 
+  // ── 顶栏标题（源码里带 <b> 拼接，按整串匹配） ──────────────
+  'Playing GTA VI': '游戏中 · GTA VI',
+  'Preparing shaders': '正在预编译着色器',
+  'Set up VODKA': '设置 VODKA',
+  'Signed runtimes & MFG-Unlocker': '已签名运行库与 MFG-Unlocker',
+  'Synced with settings.ini and the launcher config. Changes save automatically and apply the next time the game starts.':
+    '与 settings.ini 及启动器配置同步。改动会自动保存，并在下次启动游戏时生效。',
+
   // ── 选项值 ────────────────────────────────────────────────
   Off: '关闭',
   On: '开启',
@@ -555,6 +563,12 @@ const RULES: Rule[] = [
   [/^Auto \((.+)\)$/, '自动（$1）'],
   [/^(\d+) levels? down$/, '降低 $1 级'],
   [/^(\d+) fps$/, '$1 帧'],
+  [/^VODKA v([\d.]*) · Quick settings save automatically and apply when the game starts\.$/,
+    'VODKA v$1 · 快捷设置会自动保存，游戏启动时生效。'],
+  [/^([\d,]+) \/ ([\d,]+) verified · SHA-256$/, '$1 / $2 已验证 · SHA-256'],
+  [/^([\d,]+) lines captured$/, '已捕获 $1 行'],
+  [/^Running (\d{2}:\d{2})( · (\d+) FPS)?$/, '运行中 $1$2'],
+  [/^Shaders ?(\d+%)?$/, '着色器 $1'],
 ]
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'NOSCRIPT', 'KBD', 'SVG'])
@@ -615,6 +629,33 @@ function walk(root: Node): void {
     }
     current = walker.nextNode()
   }
+  composePass(el)
+}
+
+/** 允许被「整串替换」吃掉的纯排版标签。 */
+const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SPAN', 'SMALL', 'BR'])
+const COMPOSE_SELECTOR = 'h1, h2, h3, p, small, strong, span, button'
+
+/**
+ * 顶栏标题这类文案在源码里是 `'Set up <b>VODKA</b>'` 形式，DOM 里被拆成多个节点，
+ * 逐节点匹配不到。这里按「整串文本」再匹配一次：只有当子元素全是排版标签、
+ * 且整串命中词典时才整体替换，避免误伤带图标或事件的容器。
+ */
+function composeElement(el: Element): void {
+  const kids = el.children
+  if (kids.length === 0 || kids.length > 3) return
+  for (const kid of Array.from(kids)) {
+    if (!INLINE.has(kid.tagName)) return
+  }
+  const flat = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+  const hit = DICT[flat]
+  if (!hit) return
+  el.textContent = hit
+}
+
+function composePass(root: Element): void {
+  composeElement(root)
+  root.querySelectorAll(COMPOSE_SELECTOR).forEach(composeElement)
 }
 
 /** 安装中文层：先整体翻译一次，再持续监听后续渲染。可重复调用。 */
