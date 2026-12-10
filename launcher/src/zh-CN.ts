@@ -601,31 +601,13 @@ let busy = false
 
 function translateTextNode(node: Text): void {
   const parent = node.parentElement
-  if (parent && SKIP.has(parent.tagName)) return
-  if (parent?.closest('[data-zh-skip]')) return
-  // 先看「整串」：'PC <b>Setup</b>' 这类内联拼接串的文本节点是分开插入的，
-  // 必须在逐节点翻译之前判定，否则 <b> 先被译成中文，父级就再也匹配不到了。
-  if (parent) {
-    composeAncestors(parent)
-    if (!node.parentElement) return // 已被整串替换，节点已脱离文档
-  }
+  if (!parent) return // 已在整串替换中被摘除
+  if (SKIP.has(parent.tagName)) return
+  if (parent.closest('[data-zh-skip]')) return
   const out = tr(node.nodeValue ?? '')
   if (out !== null) node.nodeValue = wrap(node.nodeValue ?? '', out)
 }
 
-/** 从当前元素向上找最多 4 层，命中整串词典就整体替换并停止。 */
-function composeAncestors(start: Element): void {
-  let up: Element | null = start
-  for (let i = 0; i < 4 && up; i++) {
-    const kids = up.children
-    if (kids.length > 0 && kids.length <= 3) {
-      const before = up.textContent
-      composeElement(up)
-      if (up.textContent !== before) return
-    }
-    up = up.parentElement
-  }
-}
 
 function translateAttrs(el: Element): void {
   for (const attr of ATTRS) {
@@ -637,25 +619,40 @@ function translateAttrs(el: Element): void {
 }
 
 function walk(root: Node): void {
+  // 「先收集、再修改」：改动 DOM 会摘掉正在遍历的节点，边遍历边改会让
+  // TreeWalker 原地打转（渲染进程 100% CPU 卡死）。所以先把目标收集成
+  // 静态数组，再统一做替换。
+  const composeTargets: Element[] = []
+  const textNodes: Text[] = []
+
   if (root.nodeType === Node.TEXT_NODE) {
-    translateTextNode(root as Text)
+    textNodes.push(root as Text)
+    // 文本节点单独被插入时（innerHTML 逐节点渲染），整串词典只可能命中它的祖先
+    let up = (root as Text).parentElement
+    for (let i = 0; i < 4 && up; i++, up = up.parentElement) composeTargets.push(up)
+  } else if (root.nodeType === Node.ELEMENT_NODE) {
+    const el = root as Element
+    if (SKIP.has(el.tagName)) return
+    translateAttrs(el)
+    composeTargets.push(el)
+    el.querySelectorAll(COMPOSE_SELECTOR).forEach(node => composeTargets.push(node))
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
+    let current = walker.nextNode()
+    while (current) {
+      if (current.nodeType === Node.TEXT_NODE) textNodes.push(current as Text)
+      else {
+        const ce = current as Element
+        if (!SKIP.has(ce.tagName)) translateAttrs(ce)
+      }
+      current = walker.nextNode()
+    }
+  } else {
     return
   }
-  if (root.nodeType !== Node.ELEMENT_NODE) return
-  const el = root as Element
-  if (SKIP.has(el.tagName)) return
-  translateAttrs(el)
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
-  let current = walker.nextNode()
-  while (current) {
-    if (current.nodeType === Node.TEXT_NODE) translateTextNode(current as Text)
-    else if (current.nodeType === Node.ELEMENT_NODE) {
-      const ce = current as Element
-      if (!SKIP.has(ce.tagName)) translateAttrs(ce)
-    }
-    current = walker.nextNode()
-  }
-  composePass(el)
+
+  // 整串优先：先做父级合成，避免 `<b>` 里的片段先被单独译掉
+  for (const el of composeTargets) composeElement(el)
+  for (const node of textNodes) translateTextNode(node)
 }
 
 /** 允许被「整串替换」吃掉的纯排版标签。 */
@@ -670,6 +667,7 @@ const COMPOSE_SELECTOR = 'h1, h2, h3, p, small, strong, span, button'
 function composeElement(el: Element): void {
   const kids = el.children
   if (kids.length === 0 || kids.length > 3) return
+  if (el.closest('[data-zh-skip], pre, code, textarea, kbd')) return
   for (const kid of Array.from(kids)) {
     if (!INLINE.has(kid.tagName)) return
   }
@@ -677,11 +675,6 @@ function composeElement(el: Element): void {
   const hit = tr(flat)
   if (!hit || hit === flat) return
   el.textContent = hit
-}
-
-function composePass(root: Element): void {
-  composeElement(root)
-  root.querySelectorAll(COMPOSE_SELECTOR).forEach(composeElement)
 }
 
 /** 安装中文层：先整体翻译一次，再持续监听后续渲染。可重复调用。 */
