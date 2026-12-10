@@ -569,6 +569,12 @@ const RULES: Rule[] = [
   [/^([\d,]+) lines captured$/, '已捕获 $1 行'],
   [/^Running (\d{2}:\d{2})( · (\d+) FPS)?$/, '运行中 $1$2'],
   [/^Shaders ?(\d+%)?$/, '着色器 $1'],
+  // 兜底：内联标签里的片段可能已被单独翻译，整串此时已是中英混排
+  [/^PC\s*体检$/, '电脑体检'],
+  [/^(?:游戏中|正在运行)\s*GTA VI$/, '游戏中 · GTA VI'],
+  [/^正在预编译\s*着色器$/, '正在预编译着色器'],
+  [/^设置\s*VODKA$/, '设置 VODKA'],
+  [/^(?:准备|可以)\s*开始游戏$/, '可以开始游戏'],
 ]
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'NOSCRIPT', 'KBD', 'SVG'])
@@ -597,8 +603,28 @@ function translateTextNode(node: Text): void {
   const parent = node.parentElement
   if (parent && SKIP.has(parent.tagName)) return
   if (parent?.closest('[data-zh-skip]')) return
+  // 先看「整串」：'PC <b>Setup</b>' 这类内联拼接串的文本节点是分开插入的，
+  // 必须在逐节点翻译之前判定，否则 <b> 先被译成中文，父级就再也匹配不到了。
+  if (parent) {
+    composeAncestors(parent)
+    if (!node.parentElement) return // 已被整串替换，节点已脱离文档
+  }
   const out = tr(node.nodeValue ?? '')
   if (out !== null) node.nodeValue = wrap(node.nodeValue ?? '', out)
+}
+
+/** 从当前元素向上找最多 4 层，命中整串词典就整体替换并停止。 */
+function composeAncestors(start: Element): void {
+  let up: Element | null = start
+  for (let i = 0; i < 4 && up; i++) {
+    const kids = up.children
+    if (kids.length > 0 && kids.length <= 3) {
+      const before = up.textContent
+      composeElement(up)
+      if (up.textContent !== before) return
+    }
+    up = up.parentElement
+  }
 }
 
 function translateAttrs(el: Element): void {
@@ -648,8 +674,8 @@ function composeElement(el: Element): void {
     if (!INLINE.has(kid.tagName)) return
   }
   const flat = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
-  const hit = DICT[flat]
-  if (!hit) return
+  const hit = tr(flat)
+  if (!hit || hit === flat) return
   el.textContent = hit
 }
 
