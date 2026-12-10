@@ -604,8 +604,13 @@ function translateTextNode(node: Text): void {
   if (!parent) return // 已在整串替换中被摘除
   if (SKIP.has(parent.tagName)) return
   if (parent.closest('[data-zh-skip]')) return
-  const out = tr(node.nodeValue ?? '')
-  if (out !== null) node.nodeValue = wrap(node.nodeValue ?? '', out)
+  const value = node.nodeValue ?? ''
+  const out = tr(value)
+  if (out === null) return
+  const next = wrap(value, out)
+  // 值没变就不写：characterData 是被监听的，重复写同一个值会无限自触发
+  if (next === value) return
+  node.nodeValue = next
 }
 
 
@@ -614,7 +619,8 @@ function translateAttrs(el: Element): void {
     const value = el.getAttribute(attr)
     if (!value) continue
     const out = tr(value)
-    if (out !== null) el.setAttribute(attr, out)
+    if (out === null || out === value) continue // 同上，避免 attributes 自触发
+    el.setAttribute(attr, out)
   }
 }
 
