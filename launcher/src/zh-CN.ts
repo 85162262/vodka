@@ -19,7 +19,7 @@ const DICT: Record<string, string> = {
   Settings: '设置',
   Runtimes: '运行库',
   Setup: '体检',
-  Console: '主机模式',
+  Console: '控制台',
   Optional: '可选',
   'Launcher navigation': '启动器导航',
   'Primary views': '主导航',
@@ -329,7 +329,7 @@ const DICT: Record<string, string> = {
   'Ray Tracing (Advanced)': '光线追踪（高级）',
   'GTA VI requires hardware ray tracing for lighting. Turning RT Off is only for GPUs without DXR and causes broken lighting and blown-out bloom.':
     'GTA VI 的光照依赖硬件光追。只有不支持 DXR 的显卡才该关掉 RT；否则会出现光照错误与泛光过曝。',
-  'Console Profile': '主机模式',
+  'Console Profile': '主机画质预设',
   'Series S uses less VRAM and hits 60 FPS more easily; Series X uses higher console presets.':
     'Series S 占用显存更少、更容易跑满 60 帧；Series X 使用更高档的主机画质预设。',
   'Built-in MFG-Unlocker': '内置 MFG-Unlocker',
