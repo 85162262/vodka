@@ -1,0 +1,61 @@
+name: Build VODKA launcher (zh-CN)
+
+# 仅构建启动器（Tauri 前端 + src-tauri），不触碰 vodka.exe 本体。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-zh.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: launcher/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: launcher
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: launcher/src-tauri
+
+      - name: Build launcher
+        working-directory: launcher
+        run: pnpm tauri build
+
+      - name: Collect executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          $exe = Get-ChildItem 'launcher/src-tauri/target/release/*.exe' |
+            Where-Object { $_.Name -notmatch 'build[-_]script' } |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+          if (-not $exe) { throw 'launcher exe not found' }
+          Write-Host "picked: $($exe.FullName) ($($exe.Length) bytes)"
+          Copy-Item $exe.FullName 'out/vodka-launcher.exe'
+          Get-FileHash 'out/vodka-launcher.exe' -Algorithm SHA256 | Format-List
+          Get-ChildItem 'launcher/src-tauri/target/release' -Filter '*.dll' |
+            ForEach-Object { Write-Host "sidecar dll: $($_.Name)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vodka-launcher-zh-cn
+          path: out/vodka-launcher.exe
+          if-no-files-found: error

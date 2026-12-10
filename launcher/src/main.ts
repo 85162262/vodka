@@ -1,3 +1,4 @@
+import { installZhCN } from './zh-CN'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
@@ -4379,5 +4380,7 @@ async function main(): Promise<void> {
     })
     .catch(error => setNotice(error, true))
 }
+
+installZhCN()
 
 void main().catch(error => setNotice(error, true))
