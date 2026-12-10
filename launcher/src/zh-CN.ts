@@ -708,9 +708,12 @@ function walk(root: Node): void {
   for (const node of textNodes) translateTextNode(node)
 }
 
-/** 允许被「整串替换」吃掉的纯排版标签。 */
-const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SPAN', 'SMALL', 'BR'])
-const COMPOSE_SELECTOR = 'h1, h2, h3, p, small, strong, span, button'
+/**
+ * 只有纯排版标签才允许被「整串替换」吃掉。SPAN 往往是结构节点（图标位、
+ * 状态文字、计时器），吃掉会把源码里按 id 找的节点弄丢，所以一律不碰。
+ */
+const INLINE = new Set(['B', 'I', 'EM', 'STRONG'])
+const COMPOSE_SELECTOR = 'h1, h2, h3, p, small, strong'
 
 /**
  * 顶栏标题这类文案在源码里是 `'Set up <b>VODKA</b>'` 形式，DOM 里被拆成多个节点，
@@ -723,6 +726,11 @@ function composeElement(el: Element): void {
   if (el.closest('[data-zh-skip], pre, code, textarea, kbd')) return
   for (const kid of Array.from(kids)) {
     if (!INLINE.has(kid.tagName)) return
+    // 带 id / data-* 的子节点是代码里会再去取的锚点，不能合并掉
+    if (kid.id) return
+    for (const attr of Array.from(kid.attributes)) {
+      if (attr.name.startsWith('data-')) return
+    }
   }
   const flat = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
   const hit = tr(flat)
