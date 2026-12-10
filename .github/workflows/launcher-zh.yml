@@ -27,7 +27,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: launcher
-        run: pnpm install --frozen-lockfile --ignore-workspace
+        run: pnpm install --no-frozen-lockfile
 
       - uses: dtolnay/rust-toolchain@stable
 
