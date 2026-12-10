@@ -519,6 +519,49 @@ const DICT: Record<string, string> = {
   'Synced with settings.ini and the launcher config. Changes save automatically and apply the next time the game starts.':
     '与 settings.ini 及启动器配置同步。改动会自动保存，并在下次启动游戏时生效。',
 
+  // ── 电脑体检页（部分文案来自 Rust pcsetup.rs） ──────────────
+  'Nothing changes until you press a button.': '在你按下按钮之前不会改动任何设置。',
+  'Graphics card': '显卡',
+  'NVIDIA driver': 'NVIDIA 驱动',
+  'Windows pagefile': 'Windows 页面文件',
+  'Hardware-accelerated GPU scheduling': '硬件加速 GPU 计划',
+  'Game files': '游戏文件',
+  'Info': '信息',
+  'Controller remappers': '手柄映射程序',
+  'Memory and disk': '内存与磁盘',
+  'System managed: Windows grows it when the game needs more memory.':
+    '由系统托管：游戏需要更多内存时 Windows 会自动扩大。',
+  'On (needed for DLSS Frame Generation).': '已开启（DLSS 帧生成所需）。',
+  'Choose the game folder in Settings → Game & Paths first.': '请先在「设置 → 游戏与路径」中选择游戏目录。',
+  "None running. If buttons still feel swapped, turn off Steam Input for VODKA (when added to Steam) and the controller's own remap app (e.g. SCUF).":
+    '当前没有运行。若按键仍然错位，请关闭 Steam 输入（VODKA 加入 Steam 时）以及手柄自带的映射程序（如 SCUF）。',
+
+  // ── 运行库页（描述来自 Rust runtimes.rs） ──────────────────
+  'Microsoft’s Direct3D 12 runtime.': '微软 Direct3D 12 运行时。',
+  'Window and controller support.': '窗口与手柄支持。',
+  'DLSS upscaling for GeForce RTX.': 'GeForce RTX 的 DLSS 超分辨率。',
+  'DLSS Ray Reconstruction denoiser (nvngx_dlssd.dll) for GeForce RTX.':
+    'GeForce RTX 的 DLSS 光线重建降噪器（nvngx_dlssd.dll）。',
+  'Hardware INT8 Tensor Core acceleration for DLSS SR & Ray Reconstruction on GeForce RTX 20/30 (sdli1995/dlssg_for_sm86).':
+    'GeForce RTX 20/30 上用于 DLSS 超分与光线重建的 INT8 Tensor Core 硬件加速（sdli1995/dlssg_for_sm86）。',
+  'FSR upscaling and universal 2× frame generation for any Direct3D 12 GPU.':
+    '适用于任意 Direct3D 12 显卡的 FSR 超分与通用 2× 帧生成。',
+  'Native DLSS frame generation and Reflex (RTX 40/50 native; RTX 20/30 with MFG-Unlocker).':
+    '原生 DLSS 帧生成与 Reflex（RTX 40/50 原生支持；RTX 20/30 需 MFG-Unlocker）。',
+  'Unlocks native Streamline DLSS Frame Generation (2×–4×) on GeForce RTX 20/30/40 series (dashdogy/MFG-Unlocker).':
+    '在 GeForce RTX 20/30/40 系列上解锁原生 Streamline DLSS 帧生成（2×–4×）（dashdogy/MFG-Unlocker）。',
+  'RTX 20/30 INT8 Acceleration': 'RTX 20/30 INT8 加速',
+
+  // ── 控制台与设置页残留 ────────────────────────────────────
+  'No output yet. Launch the game or prepare shaders to stream live logs.':
+    '暂无输出。启动游戏或预编译着色器后即可实时查看日志。',
+  "Loads the bundled VI-Ultrawide mod by outcome: renders at your monitor's own resolution (21:9, 32:9) with the HUD and menus fitted to it. Options in ultrawide\\uw-options.ini.":
+    '加载内置的 VI-Ultrawide 效果模组：按显示器本身的分辨率（21:9、32:9）渲染，HUD 与菜单会适配该比例。选项位于 ultrawide\\uw-options.ini。',
+  'Experimental (partial). Off removes dark top/bottom/side screen gradients; re-enable if blocky artifacts appear.':
+    '实验性（部分生效）。关闭后会去掉上/下/左右的黑边渐变；若出现块状瑕疵请重新开启。',
+  'Experimental. Off skips heat shimmer distortion in early composite & scattering while keeping sky/atmosphere intact.':
+    '实验性。关闭后在早期合成与散射中跳过热浪扭曲，天空与大气效果保持完整。',
+
   // ── 选项值 ────────────────────────────────────────────────
   Off: '关闭',
   On: '开启',
@@ -575,6 +618,10 @@ const RULES: Rule[] = [
   [/^正在预编译\s*着色器$/, '正在预编译着色器'],
   [/^设置\s*VODKA$/, '设置 VODKA'],
   [/^(?:准备|可以)\s*开始游戏$/, '可以开始游戏'],
+  [/^Version ([\d.]+)\.$/, '版本 $1'],
+  [/^(\d+) GB RAM\. (\d+) GB free on the shader cache drive\.$/, '$1 GB 内存，着色器缓存盘剩余 $2 GB'],
+  [/^Missing: (.+)$/, '缺失：$1'],
+  [/^(\d+)\s*\/\s*(\d+) Verified$/, '$1/$2 已验证'],
 ]
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'NOSCRIPT', 'KBD', 'SVG'])
